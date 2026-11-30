@@ -1,70 +1,72 @@
 # @carlosstenzel/opencode-local-servers
 
-Plugin de GUI para o **OpenCode Desktop (Electron)** que adiciona um painel **Servidores locais** na região lateral: lista os servidores de desenvolvimento abertos na máquina (porta, projeto, processo) e abre cada um no navegador com um clique.
+[English](README.md) · [Português (Brasil)](README-pt-br.md)
 
-> Não confundir com o OpenCode Rune: o Rune usa plugins Luau e não carrega a API `gui-experimental` deste pacote.
+A GUI plugin for **OpenCode Desktop (Electron)** that adds a **Local servers** panel to the side region: it lists development servers running on the machine (port, project, process) and opens each one in the browser with a click.
 
-## O que faz
+> Not to be confused with OpenCode Rune: Rune uses Luau plugins and does not load this package's `gui-experimental` API.
 
-- Painel lateral compacto: indicador de status, ícone, nome do projeto (pasta do processo), porta em chip e três ações: copiar URL, parar e abrir.
-- Clique na linha (ou no botão →) abre `http://localhost:<porta>` no navegador padrão. O botão de copiar usa a área de transferência do app.
-- Botão **Parar** (apenas em servidores dev com PID conhecido): pede confirmação e envia `SIGTERM` ao processo. O servidor só é parado se ainda estiver escutando exatamente na mesma porta do PID listado.
-- Atualização automática a cada **8 segundos**, controlada pelo interruptor **Auto** no cabeçalho. Ela pausa quando a janela está oculta e recarrega uma vez ao voltar; o botão **Recarregar** continua disponível para uso manual.
-- Servidores dev online são marcados apenas por um **ponto verde** na linha; o restante do card permanece neutro, e portas de sistema ficam atenuadas.
-- Por padrão mostra só servidores **dev** (porta 3000–9999 com diretório do processo resolvido); **Ver tudo** inclui as demais portas em escuta.
-- Estados de carregando, vazio e erro, além de toasts para copiar/parar.
-- Entrada no menu `+` da região lateral, botão na barra de abas do painel e linha `Servidores: N` no menu do projeto.
-- Pílula acima do composer com os servidores dev (clique abre a URL).
-- Comandos na paleta: `Local servers: open panel`, `Local servers: refresh` e `Local servers: stop a server` (escolhe na lista).
-- Visual theme-aware: as cores derivam de `currentColor` via `color-mix`; o único destaque verde é o ponto de status, misturado ao tema.
+## Features
 
-## Prévia
+- Compact side panel: status indicator, icon, project name (process working directory), port chip and three actions: copy URL, stop and open.
+- Clicking a row (or the → button) opens `http://localhost:<port>` in the default browser. The copy button uses the app clipboard.
+- **Stop** button (only for dev servers with a known PID): asks for confirmation and sends `SIGTERM` to the process. The server is only stopped if it is still listening on exactly the same port as the listed PID.
+- Automatic refresh every **8 seconds**, controlled by the **Auto** switch in the header. It pauses while the window is hidden and reloads once when you return; the **Refresh** button remains available for manual use.
+- Online dev servers are marked only by a **green dot** on the row; the rest of the card stays neutral, and system ports are dimmed.
+- By default it shows only **dev** servers (port 3000–9999 with a resolved process directory); **Show all** includes the other listening ports.
+- Loading, empty and error states, plus toasts for copy/stop.
+- Entry in the side region's `+` menu, a button in the panel tab strip and a `Servers: N` row in the project menu.
+- Pill above the composer with dev servers (click opens the URL).
+- Palette commands: `Local servers: open panel`, `Local servers: refresh` and `Local servers: stop a server` (choose from a list).
+- Theme-aware visuals: colors derive from `currentColor` via `color-mix`; the only green highlight is the status dot, blended into the theme.
 
-Imagem ilustrativa com nomes, portas e comandos fictícios (nenhum dado real):
+## Preview
 
-![Painel lateral de servidores locais](docs/images/local-servers-panel.svg)
+Illustrative image with fictional names, ports and commands (no real data):
 
-## Como detecta as portas
+![Local servers side panel](docs/images/local-servers-panel.svg)
 
-No servidor do plugin (RPC `local-servers`), nesta ordem:
+## How ports are detected
+
+In the plugin server (RPC `local-servers`), in this order:
 
 1. `ss -H -ltnp`
 2. `lsof -nP -iTCP -sTCP:LISTEN -F pcn`
 3. `netstat -ltnp`
 
-Para cada PID lê `/proc/<pid>/cwd` para descobrir a pasta do projeto. Sem nenhuma dessas ferramentas a lista fica vazia (não gera erro).
+For each PID it reads `/proc/<pid>/cwd` to find the project folder. If none of these tools is available the list is empty (no error).
 
-O plugin não executa comandos arbitrários vindos da GUI. Abre apenas URLs `http(s)` validadas e, quando você confirma **Parar**, envia `SIGTERM` ao PID que continuava escutando na porta exibida — nunca a um PID de sistema, ao próprio OpenCode ou a processos sem associação com a lista atual.
+The plugin never runs arbitrary commands from the GUI. It only opens validated `http(s)` URLs and, when you confirm **Stop**, sends `SIGTERM` to the PID still listening on the displayed port — never to a system PID, to OpenCode itself, or to a process no longer associated with the current list.
 
-> Processos de outros usuários (ex.: root) podem aparecer sem PID/nome, porque `ss`/`lsof` não mostram esses dados sem privilégio. No macOS não existe `/proc`, então os itens aparecem pelo nome do comando, como "outras portas".
+> Processes owned by other users (e.g. root) may appear without PID/name because `ss`/`lsof` do not show that data without privileges. On macOS there is no `/proc`, so items appear by command name as "other ports".
 
-## Requisitos
+## Requirements
 
-- OpenCode Desktop baseado em Electron com suporte a `@opencode/plugin/gui`.
-- Linux com `ss` (iproute2), ou `lsof`/`netstat` disponíveis no PATH.
+- Electron-based OpenCode Desktop with `@opencode/plugin/gui` support.
+- Linux with `ss` (iproute2), or `lsof`/`netstat` available on PATH.
 
-## Instalação
+## Installation
 
-O pacote ainda não está publicado no npm. Instale direto do GitHub:
+The package is not published to npm yet. Install directly from GitHub:
 
 ```sh
 opencode plugin add github:carlosstenzel/opencode-local-servers
 ```
 
-Quando o pacote estiver no npm, o comando será:
+Once the package is on npm, the command will be:
 
 ```sh
 opencode plugin add @carlosstenzel/opencode-local-servers
 ```
 
-Para conferir:
+To check it:
 
 ```sh
 opencode plugin list
 opencode plugin check
 ```
 
-Ou adicione manualmente em `~/.config/opencode/opencode.json`:
+Or add it manually to `~/.config/opencode/opencode.json`:
 
 ```json
 {
@@ -72,9 +74,9 @@ Ou adicione manualmente em `~/.config/opencode/opencode.json`:
 }
 ```
 
-A parte GUI é o export `./gui-experimental`; o bundle `dist/gui-experimental.cjs` é gerado no `prepack`.
+The GUI part is the `./gui-experimental` export; the `dist/gui-experimental.cjs` bundle is generated by `prepack`.
 
-## Desenvolvimento
+## Development
 
 ```sh
 npm install
@@ -82,20 +84,20 @@ npm run typecheck
 npm run build
 ```
 
-Rebuild automático:
+Watch rebuild:
 
 ```sh
 npm run dev
 ```
 
-## Publicação
+## Publishing
 
 ```sh
 npm publish --access public
 ```
 
-O `prepack` roda `typecheck` e `build` antes de empacotar.
+`prepack` runs `typecheck` and `build` before packaging.
 
-## Licença
+## License
 
-MIT — veja `LICENSE`.
+MIT — see `LICENSE`.
