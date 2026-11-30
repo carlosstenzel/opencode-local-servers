@@ -10,13 +10,13 @@ Plugin de GUI para o **OpenCode Desktop (Electron)** que adiciona um painel **Se
 - Clique na linha (ou no botão →) abre `http://localhost:<porta>` no navegador padrão. O botão de copiar usa a área de transferência do app.
 - Botão **Parar** (apenas em servidores dev com PID conhecido): pede confirmação e envia `SIGTERM` ao processo. O servidor só é parado se ainda estiver escutando exatamente na mesma porta do PID listado.
 - Atualização automática a cada **8 segundos**, controlada pelo interruptor **Auto** no cabeçalho. Ela pausa quando a janela está oculta e recarrega uma vez ao voltar; o botão **Recarregar** continua disponível para uso manual.
-- Servidores dev online ficam em **verde** (linha com destaque, ponto com halo, chip da porta e etiqueta `online`); portas de sistema permanecem atenuadas.
+- Servidores dev online são marcados apenas por um **ponto verde** na linha; o restante do card permanece neutro, e portas de sistema ficam atenuadas.
 - Por padrão mostra só servidores **dev** (porta 3000–9999 com diretório do processo resolvido); **Ver tudo** inclui as demais portas em escuta.
 - Estados de carregando, vazio e erro, além de toasts para copiar/parar.
 - Entrada no menu `+` da região lateral, botão na barra de abas do painel e linha `Servidores: N` no menu do projeto.
 - Pílula acima do composer com os servidores dev (clique abre a URL).
 - Comandos na paleta: `Local servers: open panel`, `Local servers: refresh` e `Local servers: stop a server` (escolhe na lista).
-- Visual theme-aware: as cores derivam de `currentColor` via `color-mix`, com o verde dos servidores online misturado ao tema.
+- Visual theme-aware: as cores derivam de `currentColor` via `color-mix`; o único destaque verde é o ponto de status, misturado ao tema.
 
 ## Prévia
 

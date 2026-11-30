@@ -23,7 +23,6 @@ export default Plugin.define({
       "servers.refresh": "Refresh",
       "servers.auto": "Auto refresh",
       "servers.auto.hint": "every 8s",
-      "servers.online": "online",
       "servers.open": "Open in browser",
       "servers.copy": "Copy URL",
       "servers.copied": "URL copied",
@@ -51,7 +50,6 @@ export default Plugin.define({
       "servers.refresh": "Recarregar",
       "servers.auto": "Auto atualizar",
       "servers.auto.hint": "a cada 8s",
-      "servers.online": "online",
       "servers.open": "Abrir no navegador",
       "servers.copy": "Copiar URL",
       "servers.copied": "URL copiada",
@@ -215,9 +213,6 @@ export default Plugin.define({
               <span class="ls-meta">{meta()}</span>
             </Show>
           </div>
-          <Show when={props.server.kind === "dev"}>
-            <span class="ls-online-tag">{ctx.t("servers.online")}</span>
-          </Show>
           <span class="ls-port">:{props.server.port}</span>
           <span class="ls-open" onClick={(event) => event.stopPropagation()}>
             <ui.Tooltip value={ctx.t("servers.copy")} placement="left">
