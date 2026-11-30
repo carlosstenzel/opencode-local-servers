@@ -10,6 +10,9 @@ export const css = /* css */ `
   min-height: 0;
   font-size: 13px;
   line-height: 1.35;
+  --ls-online: color-mix(in srgb, #22c55e 78%, currentColor);
+  --ls-online-soft: color-mix(in srgb, #22c55e 14%, transparent);
+  --ls-online-line: color-mix(in srgb, #22c55e 55%, currentColor);
 }
 
 .ls-header {
@@ -69,6 +72,13 @@ export const css = /* css */ `
 .ls-row:hover {
   background: color-mix(in srgb, currentColor 7%, transparent);
 }
+.ls-row[data-kind="dev"] {
+  background: var(--ls-online-soft);
+  box-shadow: inset 3px 0 0 var(--ls-online-line);
+}
+.ls-row[data-kind="dev"]:hover {
+  background: color-mix(in srgb, #22c55e 22%, transparent);
+}
 
 .ls-row:focus-visible {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);
@@ -81,6 +91,12 @@ export const css = /* css */ `
   border-radius: 999px;
   background: currentColor;
   opacity: 0.75;
+}
+
+.ls-dot[data-kind="dev"] {
+  background: var(--ls-online);
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--ls-online-soft);
 }
 
 .ls-dot[data-kind="system"] {
@@ -129,6 +145,11 @@ export const css = /* css */ `
   color: color-mix(in srgb, currentColor 65%, transparent);
 }
 
+.ls-row[data-kind="dev"] .ls-port {
+  background: var(--ls-online-soft);
+  color: var(--ls-online);
+}
+
 .ls-open {
   flex: none;
   opacity: 0.55;
@@ -168,5 +189,24 @@ export const css = /* css */ `
   justify-content: center;
   padding-top: 4px;
   border-top: 1px solid color-mix(in srgb, currentColor 8%, transparent);
+}
+.ls-auto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 2px;
+}
+.ls-auto-hint {
+  font-size: 11px;
+  color: color-mix(in srgb, currentColor 48%, transparent);
+}
+.ls-online-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--ls-online);
+  background: var(--ls-online-soft);
+  border: 1px solid var(--ls-online-line);
 }
 `

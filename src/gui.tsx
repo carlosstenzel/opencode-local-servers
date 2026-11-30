@@ -9,7 +9,7 @@ import {
   Style,
   type SessionPanelMenuItem,
 } from "@opencode/plugin/gui"
-import { createEffect, createSignal, For, Show } from "solid-js"
+import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { LocalServers, type Server } from "./rpc"
 import { css } from "./style"
 
@@ -21,6 +21,9 @@ export default Plugin.define({
       "servers.count": "{{count}} dev servers",
       "servers.label": "Servers: {{count}}",
       "servers.refresh": "Refresh",
+      "servers.auto": "Auto refresh",
+      "servers.auto.hint": "every 8s",
+      "servers.online": "online",
       "servers.open": "Open in browser",
       "servers.copy": "Copy URL",
       "servers.copied": "URL copied",
@@ -46,6 +49,9 @@ export default Plugin.define({
       "servers.count": "{{count}} servidores dev",
       "servers.label": "Servidores: {{count}}",
       "servers.refresh": "Recarregar",
+      "servers.auto": "Auto atualizar",
+      "servers.auto.hint": "a cada 8s",
+      "servers.online": "online",
       "servers.open": "Abrir no navegador",
       "servers.copy": "Copiar URL",
       "servers.copied": "URL copiada",
@@ -77,14 +83,15 @@ export default Plugin.define({
     const [busy, setBusy] = createSignal(false)
     const [loaded, setLoaded] = createSignal(false)
     const [error, setError] = createSignal<string>()
+    const [auto, setAuto] = createSignal(true)
 
     const dev = () => servers().filter((server) => server.kind === "dev")
     const system = () => servers().filter((server) => server.kind === "system")
 
     let request = 0
-    async function load() {
+    async function load(silent = false) {
       const current = ++request
-      setBusy(true)
+      if (!silent) setBusy(true)
       setError(undefined)
       try {
         const next = (await ctx.client.rpc(LocalServers).list({ directory: directory() ?? "" })) as Server[]
@@ -93,7 +100,7 @@ export default Plugin.define({
         if (current === request) setError(cause instanceof Error ? cause.message : String(cause))
       } finally {
         if (current === request) {
-          setBusy(false)
+          if (!silent) setBusy(false)
           setLoaded(true)
         }
       }
@@ -102,6 +109,23 @@ export default Plugin.define({
     createEffect(() => {
       directory()
       void load()
+    })
+
+    onMount(() => {
+      if (typeof window === "undefined") return
+      const tick = () => {
+        if (!auto() || document.visibilityState === "hidden") return
+        void load(true)
+      }
+      const onVisible = () => {
+        if (document.visibilityState === "visible" && auto()) void load(true)
+      }
+      const timer = window.setInterval(tick, 8000)
+      document.addEventListener("visibilitychange", onVisible)
+      onCleanup(() => {
+        window.clearInterval(timer)
+        document.removeEventListener("visibilitychange", onVisible)
+      })
     })
 
     function openPanel() {
@@ -191,6 +215,9 @@ export default Plugin.define({
               <span class="ls-meta">{meta()}</span>
             </Show>
           </div>
+          <Show when={props.server.kind === "dev"}>
+            <span class="ls-online-tag">{ctx.t("servers.online")}</span>
+          </Show>
           <span class="ls-port">:{props.server.port}</span>
           <span class="ls-open" onClick={(event) => event.stopPropagation()}>
             <ui.Tooltip value={ctx.t("servers.copy")} placement="left">
@@ -259,6 +286,11 @@ export default Plugin.define({
                   onClick={() => void load()}
                 />
               </ui.Tooltip>
+            </div>
+
+            <div class="ls-auto">
+              <ui.Switch label={ctx.t("servers.auto")} checked={auto()} onChange={setAuto} />
+              <span class="ls-auto-hint">{ctx.t("servers.auto.hint")}</span>
             </div>
 
             <Show when={error()}>
