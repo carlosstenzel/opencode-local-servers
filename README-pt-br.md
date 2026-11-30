@@ -47,16 +47,16 @@ O plugin não executa comandos arbitrários vindos da GUI. Abre apenas URLs `htt
 
 ## Instalação
 
-O pacote ainda não está publicado no npm. Instale direto do GitHub:
-
-```sh
-opencode plugin add github:carlosstenzel/opencode-local-servers
-```
-
-Quando o pacote estiver no npm, o comando será:
+Instale pelo npm:
 
 ```sh
 opencode plugin add @carlosstenzel/opencode-local-servers
+```
+
+Ou direto do GitHub (npm não é obrigatório):
+
+```sh
+opencode plugin add github:carlosstenzel/opencode-local-servers
 ```
 
 Para conferir:
@@ -70,7 +70,7 @@ Ou adicione manualmente em `~/.config/opencode/opencode.json`:
 
 ```json
 {
-  "plugins": ["github:carlosstenzel/opencode-local-servers"]
+  "plugins": ["@carlosstenzel/opencode-local-servers"]
 }
 ```
 

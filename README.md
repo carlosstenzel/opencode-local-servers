@@ -47,16 +47,16 @@ The plugin never runs arbitrary commands from the GUI. It only opens validated `
 
 ## Installation
 
-The package is not published to npm yet. Install directly from GitHub:
-
-```sh
-opencode plugin add github:carlosstenzel/opencode-local-servers
-```
-
-Once the package is on npm, the command will be:
+Install from npm:
 
 ```sh
 opencode plugin add @carlosstenzel/opencode-local-servers
+```
+
+Or directly from GitHub (npm is not required):
+
+```sh
+opencode plugin add github:carlosstenzel/opencode-local-servers
 ```
 
 To check it:
@@ -70,7 +70,7 @@ Or add it manually to `~/.config/opencode/opencode.json`:
 
 ```json
 {
-  "plugins": ["github:carlosstenzel/opencode-local-servers"]
+  "plugins": ["@carlosstenzel/opencode-local-servers"]
 }
 ```
 
