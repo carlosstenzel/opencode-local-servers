@@ -1,6 +1,6 @@
 {
   "name": "@carlosstenzel/opencode-local-servers",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Auto-refreshing local dev servers sidebar for OpenCode Desktop: discover listening ports, open, copy URLs and stop dev servers from the side panel.",
   "license": "MIT",
   "author": "Carlos Stenzel",
@@ -15,6 +15,7 @@
     "src",
     "dist",
     "README.md",
+    "README-pt-br.md",
     "LICENSE"
   ],
   "scripts": {
