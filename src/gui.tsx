@@ -26,6 +26,8 @@ export default Plugin.define({
       "servers.open": "Open in browser",
       "servers.copy": "Copy URL",
       "servers.copied": "URL copied",
+      "servers.copy.failed": "Could not copy URL",
+      "servers.open.failed": "Could not open server",
       "servers.stop": "Stop server",
       "servers.stop.confirm": "Stop the server on port {{port}}?",
       "servers.stop.detail": "{{name}} · {{command}} · pid {{pid}}. Sends SIGTERM to this process.",
@@ -53,6 +55,8 @@ export default Plugin.define({
       "servers.open": "Abrir no navegador",
       "servers.copy": "Copiar URL",
       "servers.copied": "URL copiada",
+      "servers.copy.failed": "Não foi possível copiar a URL",
+      "servers.open.failed": "Não foi possível abrir o servidor",
       "servers.stop": "Parar servidor",
       "servers.stop.confirm": "Parar o servidor na porta {{port}}?",
       "servers.stop.detail": "{{name}} · {{command}} · pid {{pid}}. Envia SIGTERM para este processo.",
@@ -92,7 +96,7 @@ export default Plugin.define({
       if (!silent) setBusy(true)
       setError(undefined)
       try {
-        const next = (await ctx.client.rpc(LocalServers).list({ directory: directory() ?? "" })) as Server[]
+        const next = (await ctx.client.rpc(LocalServers).list({})) as Server[]
         if (current === request) setServers(Array.isArray(next) ? next : [])
       } catch (cause) {
         if (current === request) setError(cause instanceof Error ? cause.message : String(cause))
@@ -136,17 +140,36 @@ export default Plugin.define({
         const result = (await ctx.client.rpc(LocalServers).open({ url })) as { ok: boolean; text: string }
         if (!result.ok) {
           setError(result.text)
+          ctx.toast.show({
+            title: ctx.t("servers.open.failed"),
+            description: result.text,
+            variant: "error",
+          })
           return
         }
         await ctx.system.openExternal(result.text || url)
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : String(cause))
+        const message = cause instanceof Error ? cause.message : String(cause)
+        setError(message)
+        ctx.toast.show({
+          title: ctx.t("servers.open.failed"),
+          description: message,
+          variant: "error",
+        })
       }
     }
 
     async function copyUrl(server: Server) {
-      await ctx.system.copy(server.url)
-      ctx.toast.show({ title: ctx.t("servers.copied"), description: server.url, variant: "success" })
+      try {
+        await ctx.system.copy(server.url)
+        ctx.toast.show({ title: ctx.t("servers.copied"), description: server.url, variant: "success" })
+      } catch (cause) {
+        ctx.toast.show({
+          title: ctx.t("servers.copy.failed"),
+          description: cause instanceof Error ? cause.message : String(cause),
+          variant: "error",
+        })
+      }
     }
 
     async function stopServer(server: Server) {
@@ -165,7 +188,6 @@ export default Plugin.define({
       if (!confirmed) return
       try {
         const result = (await ctx.client.rpc(LocalServers).stop({
-          directory: directory() ?? "",
           pid: server.pid,
           port: server.port,
         })) as { ok: boolean; text: string }
@@ -190,31 +212,24 @@ export default Plugin.define({
       const meta = () =>
         [props.server.command, props.server.pid ? `pid ${props.server.pid}` : ""].filter(Boolean).join(" · ")
       return (
-        <div
-          class="ls-row"
-          data-kind={props.server.kind}
-          role="button"
-          tabIndex={0}
-          title={props.server.directory || props.server.url}
-          onClick={() => void openUrl(props.server.url)}
-          onKeyDown={(event) => {
-            if (event.target !== event.currentTarget) return
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault()
-              void openUrl(props.server.url)
-            }
-          }}
-        >
-          <span class="ls-dot" data-kind={props.server.kind} />
-          <ui.Icon name="globe" size="small" class="ls-icon" />
-          <div class="ls-text">
-            <span class="ls-name">{props.server.name}</span>
-            <Show when={meta()}>
-              <span class="ls-meta">{meta()}</span>
-            </Show>
-          </div>
-          <span class="ls-port">:{props.server.port}</span>
-          <span class="ls-open" onClick={(event) => event.stopPropagation()}>
+        <div class="ls-row" data-kind={props.server.kind}>
+          <button
+            type="button"
+            class="ls-main"
+            title={props.server.directory || props.server.url}
+            onClick={() => void openUrl(props.server.url)}
+          >
+            <span class="ls-dot" data-kind={props.server.kind} />
+            <ui.Icon name="globe" size="small" class="ls-icon" />
+            <span class="ls-text">
+              <span class="ls-name">{props.server.name}</span>
+              <Show when={meta()}>
+                <span class="ls-meta">{meta()}</span>
+              </Show>
+            </span>
+            <span class="ls-port">:{props.server.port}</span>
+          </button>
+          <div class="ls-actions">
             <ui.Tooltip value={ctx.t("servers.copy")} placement="left">
               <ui.IconButton
                 icon="copy"
@@ -241,7 +256,7 @@ export default Plugin.define({
                 onClick={() => void openUrl(props.server.url)}
               />
             </ui.Tooltip>
-          </span>
+          </div>
         </div>
       )
     }
@@ -332,7 +347,7 @@ export default Plugin.define({
               <Show when={system().length > 0}>
                 <div class="ls-more">
                   <ui.Button size="small" variant="ghost" onClick={() => setShowAll((value) => !value)}>
-                    {showAll() ? ctx.t("servers.showLess") : `${ctx.t("servers.showAll")} (${servers().length})`}
+                    {showAll() ? ctx.t("servers.showLess") : `${ctx.t("servers.showAll")} (${system().length})`}
                   </ui.Button>
                 </div>
               </Show>

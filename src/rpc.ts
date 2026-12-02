@@ -37,10 +37,7 @@ export const LocalServers = Rpc.define({
     list: {
       input: {
         type: "object",
-        properties: {
-          directory: { type: "string" },
-        },
-        required: ["directory"],
+        properties: {},
         additionalProperties: false,
       },
       output: {
@@ -71,11 +68,10 @@ export const LocalServers = Rpc.define({
       input: {
         type: "object",
         properties: {
-          directory: { type: "string" },
           pid: { type: "number" },
           port: { type: "number" },
         },
-        required: ["directory", "pid", "port"],
+        required: ["pid", "port"],
         additionalProperties: false,
       },
       output: {

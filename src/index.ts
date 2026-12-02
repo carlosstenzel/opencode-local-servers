@@ -86,8 +86,7 @@ export default Plugin.define({
   id: "local-servers",
   async setup(ctx) {
     await ctx.rpc.register(LocalServers, {
-      list: async (input, context) => {
-        void (input as { directory: string })
+      list: async (_input, context) => {
         try {
           return await list(context.signal)
         } catch {
@@ -112,7 +111,7 @@ export default Plugin.define({
       },
 
       stop: async (input, context) => {
-        const { pid, port } = input as { directory: string; pid: number; port: number }
+        const { pid, port } = input as { pid: number; port: number }
         if (!Number.isInteger(pid) || pid <= 1 || pid === process.pid) {
           return { ok: false, text: "PID inválido" } satisfies OpenResult
         }

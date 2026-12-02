@@ -71,7 +71,25 @@ export const css = /* css */ `
   background: color-mix(in srgb, currentColor 7%, transparent);
 }
 
-.ls-row:focus-visible {
+.ls-main {
+  display: flex;
+  appearance: none;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ls-main:focus-visible {
+  outline: none;
+  border-radius: 4px;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);
 }
 
@@ -135,14 +153,16 @@ export const css = /* css */ `
   color: color-mix(in srgb, currentColor 65%, transparent);
 }
 
-.ls-open {
+.ls-actions {
+  display: flex;
+  align-items: center;
   flex: none;
   opacity: 0.55;
   transition: opacity 120ms ease;
 }
 
-.ls-row:hover .ls-open,
-.ls-row:focus-within .ls-open {
+.ls-row:hover .ls-actions,
+.ls-row:focus-within .ls-actions {
   opacity: 1;
 }
 
