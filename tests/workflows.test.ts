@@ -1,0 +1,69 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
+import { describe, expect, it } from "vitest";
+
+type Step = {
+  uses?: string;
+  run?: string;
+  with?: Record<string, unknown>;
+};
+
+type Job = {
+  "runs-on"?: string;
+  needs?: string | string[];
+  permissions?: Record<string, string>;
+  steps?: Step[];
+};
+
+type Workflow = {
+  on?: {
+    push?: { branches?: string[]; tags?: string[] };
+    pull_request?: { branches?: string[] };
+  };
+  permissions?: Record<string, string>;
+  jobs?: Record<string, Job>;
+};
+
+export const workflowPath = (name: string) =>
+  fileURLToPath(new URL(`../.github/workflows/${name}`, import.meta.url));
+
+export const readWorkflow = (name: string) =>
+  parse(readFileSync(workflowPath(name), "utf8")) as Workflow;
+
+export const job = (workflow: Workflow, name: string): Job => {
+  const found = workflow.jobs?.[name];
+  if (!found) throw new Error(`Missing job: ${name}`);
+  return found;
+};
+
+export const runs = (job: Job) =>
+  (job.steps ?? [])
+    .map((step) => step.run)
+    .filter((run): run is string => Boolean(run));
+
+describe("CI workflow", () => {
+  it("verifies pull requests and pushes to main", () => {
+    const workflow = readWorkflow("ci.yml");
+
+    expect(workflow.on?.push?.branches).toContain("main");
+    expect(workflow.on?.pull_request?.branches).toContain("main");
+    expect(workflow.permissions).toEqual({ contents: "read" });
+
+    const verify = job(workflow, "verify");
+    expect(verify["runs-on"]).toBe("ubuntu-latest");
+    expect(runs(verify)).toEqual(
+      expect.arrayContaining([
+        "npm ci",
+        "npm test",
+        "npm run typecheck",
+        "npm run build",
+      ]),
+    );
+
+    const setup = (verify.steps ?? []).find((step) =>
+      step.uses?.startsWith("actions/setup-node@"),
+    );
+    expect(setup?.with).toMatchObject({ "node-version": 24, cache: "npm" });
+  });
+});
