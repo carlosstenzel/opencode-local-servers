@@ -67,3 +67,51 @@ describe("CI workflow", () => {
     expect(setup?.with).toMatchObject({ "node-version": 24, cache: "npm" });
   });
 });
+
+describe("release workflow", () => {
+  it("publishes v* tags through npm Trusted Publishing", () => {
+    const raw = readFileSync(workflowPath("release.yml"), "utf8");
+    const workflow = readWorkflow("release.yml");
+
+    expect(workflow.on?.push?.tags).toContain("v*");
+    expect(workflow.on?.pull_request).toBeUndefined();
+    expect(workflow.permissions).toEqual({ contents: "read" });
+
+    const publish = job(workflow, "publish");
+    expect(publish["runs-on"]).toBe("ubuntu-latest");
+    expect(publish.permissions).toMatchObject({
+      contents: "read",
+      "id-token": "write",
+    });
+    expect(raw).not.toContain("NPM_TOKEN");
+
+    const setup = (publish.steps ?? []).find((step) =>
+      step.uses?.startsWith("actions/setup-node@"),
+    );
+    expect(setup?.with).toMatchObject({
+      "node-version": 24,
+      "registry-url": "https://registry.npmjs.org",
+    });
+    expect(setup?.with).not.toHaveProperty("cache");
+    expect(runs(publish)).toEqual(
+      expect.arrayContaining([
+        "node scripts/verify-release-version.mjs",
+        "npm ci",
+        "npm test",
+        "npm run typecheck",
+        "npm run build",
+        "npm publish --access public",
+      ]),
+    );
+  });
+
+  it("creates the GitHub Release only after publishing", () => {
+    const workflow = readWorkflow("release.yml");
+    const release = job(workflow, "github-release");
+
+    expect(release.needs).toBe("publish");
+    expect(release.permissions).toEqual({ contents: "write" });
+    expect(runs(release).join("\n")).toContain("gh release create");
+    expect(runs(release).join("\n")).toContain("--generate-notes");
+  });
+});
