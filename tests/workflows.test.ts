@@ -93,7 +93,8 @@ describe("release workflow", () => {
       "registry-url": "https://registry.npmjs.org",
     });
     expect(setup?.with).not.toHaveProperty("cache");
-    expect(runs(publish)).toEqual(
+    const commands = runs(publish);
+    expect(commands).toEqual(
       expect.arrayContaining([
         "node scripts/verify-release-version.mjs",
         "npm ci",
@@ -102,6 +103,9 @@ describe("release workflow", () => {
         "npm run build",
         "npm publish --access public",
       ]),
+    );
+    expect(commands.indexOf("node scripts/verify-release-version.mjs")).toBeLessThan(
+      commands.indexOf("npm publish --access public"),
     );
   });
 
