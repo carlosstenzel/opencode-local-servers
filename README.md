@@ -2,6 +2,8 @@
 
 [English](README.md) · [Português (Brasil)](README-pt-br.md)
 
+[npm](https://www.npmjs.com/package/@carlosstenzel/opencode-local-servers)
+
 A GUI plugin for **OpenCode Desktop (Electron)** that adds a **Local servers** panel to the side region: it lists development servers running on the machine (port, project, process) and opens each one in the browser with a click.
 
 > Not to be confused with OpenCode Rune: Rune uses Luau plugins and does not load this package's `gui-experimental` API.
