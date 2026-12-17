@@ -1,15 +1,15 @@
-export type Listener = { port: number; pid: number; command: string }
+"use strict"
 
-export function portOf(address: string): number | undefined {
-  const match = /:(\d+)$/.exec(address.trim())
+function portOf(address) {
+  const match = /:(\d+)$/.exec(String(address == null ? "" : address).trim())
   const port = match ? Number(match[1]) : NaN
   return Number.isInteger(port) && port > 0 && port < 65536 ? port : undefined
 }
 
 /** `LISTEN 0 511 0.0.0.0:4321 0.0.0.0:* users:(("node",pid=1234,fd=18))` */
-export function parseSs(stdout: string): Listener[] {
-  const out: Listener[] = []
-  for (const line of stdout.split("\n")) {
+function parseSs(stdout) {
+  const out = []
+  for (const line of String(stdout == null ? "" : stdout).split("\n")) {
     const cols = line.trim().split(/\s+/)
     if (cols.length < 4) continue
     // With -H the columns are: State Recv-Q Send-Q Local Peer [Process]
@@ -28,11 +28,11 @@ export function parseSs(stdout: string): Listener[] {
 }
 
 /** `lsof -F pcn`: lines `p<pid>`, `c<command>`, `n<addr>:<port>` */
-export function parseLsof(stdout: string): Listener[] {
-  const out: Listener[] = []
+function parseLsof(stdout) {
+  const out = []
   let pid = 0
   let command = ""
-  for (const line of stdout.split("\n")) {
+  for (const line of String(stdout == null ? "" : stdout).split("\n")) {
     const tag = line[0]
     const value = line.slice(1)
     if (tag === "p") {
@@ -48,9 +48,9 @@ export function parseLsof(stdout: string): Listener[] {
 }
 
 /** `tcp 0 0 0.0.0.0:4321 0.0.0.0:* LISTEN 1234/node` */
-export function parseNetstat(stdout: string): Listener[] {
-  const out: Listener[] = []
-  for (const line of stdout.split("\n")) {
+function parseNetstat(stdout) {
+  const out = []
+  for (const line of String(stdout == null ? "" : stdout).split("\n")) {
     const cols = line.trim().split(/\s+/)
     if (!cols[0]?.startsWith("tcp") || !cols.includes("LISTEN")) continue
     const port = cols[3] ? portOf(cols[3]) : undefined
@@ -60,3 +60,5 @@ export function parseNetstat(stdout: string): Listener[] {
   }
   return out
 }
+
+module.exports = { portOf, parseSs, parseLsof, parseNetstat }
