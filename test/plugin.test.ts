@@ -16,11 +16,14 @@ const pt = JSON.parse(read("../gui/locales/pt.json"))
 test("manifest targets the new desktop GUI plugin contract", () => {
   assert.match(manifest, /^id = "local-servers"$/m)
   assert.match(manifest, /^name = "Local Servers"$/m)
-  assert.match(manifest, /^version = "0\.2\.0"$/m)
+  assert.match(manifest, /^version = "\d+\.\d+\.\d+"$/m)
   assert.match(manifest, /^contract = "1\.21"$/m)
   assert.match(manifest, /^entry = "init\.js"$/m)
   assert.match(manifest, /^capabilities = \["process"\]$/m)
-  assert.equal(packageJson.version, "0.2.0")
+  assert.equal(
+    manifest.match(/^version = "([^"]+)"$/m)?.[1],
+    packageJson.version,
+  )
   assert.equal(packageJson.exports["./gui-experimental"], "./gui/plugin.toml")
   assert.ok(packageJson.files.includes("gui"))
   assert.equal(packageJson.exports["./rpc"], undefined)
@@ -68,9 +71,10 @@ test("discovery runs through the capability-backed Process service", () => {
   assert.ok(init.includes('ctx.GetService("Process")'))
   assert.ok(init.includes("createProcessBackend(Process"))
   assert.ok(processFile.includes("Process.RunAsync("))
-  for (const program of ['"ss"', '"lsof"', '"netstat"', '"readlink"', '"kill"']) {
+  for (const program of ['"ss"', '"lsof"', '"netstat"', '"readlink"', '"ps"', '"kill"']) {
     assert.ok(processFile.includes(program), `missing process program ${program}`)
   }
+  assert.ok(processFile.includes("etimes=") && processFile.includes("etime="))
   assert.ok(processFile.includes("-H") && processFile.includes("-ltnp"))
   assert.ok(processFile.includes("-nP") && processFile.includes("-F") && processFile.includes("pcn"))
   assert.ok(processFile.includes("kill") && processFile.includes("-TERM"))
@@ -132,6 +136,9 @@ test("locale catalogs have the same keys, placeholders and non-empty copy", () =
     assert.deepEqual(placeholders(pt[key]), placeholders(en[key]), `${key} placeholders differ`)
   }
   assert.ok(en["servers.count"].includes("{{count}}"))
+  assert.ok(en["servers.uptime"].includes("{{time}}"))
+  assert.ok(pt["servers.uptime"].includes("{{time}}"))
+  assert.ok(init.includes('I18n.T("servers.uptime"'))
   assert.ok(en["servers.stop.confirm"].includes("{{port}}"))
   assert.ok(en["servers.stop.detail"].includes("{{name}}"))
   assert.ok(en["servers.stop.detail"].includes("{{command}}"))

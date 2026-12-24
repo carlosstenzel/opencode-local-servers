@@ -1,6 +1,6 @@
 id = "local-servers"
 name = "Local Servers"
-version = "0.2.0"
+version = "0.3.0"
 contract = "1.21"
 description = "Auto-refreshing local dev servers sidebar: discover listening ports, open, copy URLs and stop dev servers."
 entry = "init.js"

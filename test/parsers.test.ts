@@ -3,8 +3,8 @@ import assert from "node:assert/strict"
 import { createRequire } from "node:module"
 
 const require = createRequire(import.meta.url)
-const { portOf, parseLsof, parseNetstat, parseSs } = require("../gui/parsers.js")
-const { basenameOf, buildServers, uniqueListeners, validateUrl } = require("../gui/servers.js")
+const { portOf, parseLsof, parseNetstat, parseSs, parseElapsed } = require("../gui/parsers.js")
+const { basenameOf, buildServers, formatUptime, uniqueListeners, validateUrl } = require("../gui/servers.js")
 
 test("portOf extracts valid TCP ports from addresses", () => {
   assert.equal(portOf("0.0.0.0:4321"), 4321)
@@ -77,6 +77,35 @@ test("parseNetstat ignores udp and non-LISTEN rows", () => {
   )
 })
 
+test("parseElapsed parses ps elapsed seconds and etime formats", () => {
+  assert.equal(parseElapsed("0\n"), 0)
+  assert.equal(parseElapsed("125\n"), 125)
+  assert.equal(parseElapsed("   125  \n"), 125)
+  assert.equal(parseElapsed("05:30\n"), 330)
+  assert.equal(parseElapsed("02:05:30\n"), 7530)
+  assert.equal(parseElapsed("3-02:05:30\n"), 3 * 86400 + 2 * 3600 + 5 * 60 + 30)
+  assert.equal(parseElapsed(""), null)
+  assert.equal(parseElapsed("125\n126"), null)
+  assert.equal(parseElapsed("not-a-duration"), null)
+  assert.equal(parseElapsed("61:00"), null)
+  assert.equal(parseElapsed("00:61"), null)
+  assert.equal(parseElapsed("3-05:30"), null)
+  assert.equal(parseElapsed("1-24:00:00"), null)
+})
+
+test("formatUptime keeps a compact duration", () => {
+  assert.equal(formatUptime(0), "0s")
+  assert.equal(formatUptime(45), "45s")
+  assert.equal(formatUptime(90), "1m 30s")
+  assert.equal(formatUptime(120), "2m")
+  assert.equal(formatUptime(3600), "1h")
+  assert.equal(formatUptime(3660), "1h 1m")
+  assert.equal(formatUptime(86400), "1d")
+  assert.equal(formatUptime(90000), "1d 1h")
+  assert.equal(formatUptime(-1), "")
+  assert.equal(formatUptime(null), "")
+})
+
 test("uniqueListeners keeps the first listener for each port and pid", () => {
   assert.deepEqual(
     uniqueListeners([
@@ -132,6 +161,27 @@ test("buildServers handles a missing cwd as a system port named after the comman
   assert.equal(server.kind, "system")
   assert.equal(server.name, "nginx")
   assert.equal(server.directory, "")
+})
+
+test("buildServers attaches process uptime and ignores invalid values", () => {
+  const servers = buildServers(
+    [
+      { port: 4321, pid: 1234, command: "node" },
+      { port: 4000, pid: 88, command: "bun" },
+    ],
+    new Map([
+      [1234, "/home/dev/projects/app"],
+      [88, "/home/dev/projects/web"],
+    ]),
+    "/home/dev",
+    new Map<number, number | null>([
+      [1234, 3661],
+      [88, null],
+    ]),
+  )
+
+  assert.equal(servers.find((server: { port: number }) => server.port === 4321)?.uptimeSeconds, 3661)
+  assert.equal(servers.find((server: { port: number }) => server.port === 4000)?.uptimeSeconds, null)
 })
 
 test("validateUrl allows only http and https URLs without whitespace", () => {

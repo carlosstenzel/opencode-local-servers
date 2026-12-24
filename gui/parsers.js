@@ -61,4 +61,25 @@ function parseNetstat(stdout) {
   return out
 }
 
-module.exports = { portOf, parseSs, parseLsof, parseNetstat }
+/** `ps -o etimes= -p <pid>` (seconds) or `ps -o etime= -p <pid>` (`[[dd-]hh:]mm:ss`) */
+function parseElapsed(stdout) {
+  const text = String(stdout == null ? "" : stdout).trim()
+  if (!text) return null
+  if (/^\d+$/.test(text)) {
+    const seconds = Number(text)
+    return Number.isSafeInteger(seconds) ? seconds : null
+  }
+  const match = /^(\d+-)?(?:(\d+):)?(\d+):(\d+)$/.exec(text)
+  if (!match) return null
+  if (match[1] != null && match[2] == null) return null
+  const days = Number((match[1] || "0").replace(/-$/, ""))
+  const hours = Number(match[2] || 0)
+  const minutes = Number(match[3])
+  const seconds = Number(match[4])
+  if (minutes > 59 || seconds > 59) return null
+  if (match[1] != null && hours > 23) return null
+  const total = days * 86400 + hours * 3600 + minutes * 60 + seconds
+  return Number.isSafeInteger(total) ? total : null
+}
+
+module.exports = { portOf, parseSs, parseLsof, parseNetstat, parseElapsed }

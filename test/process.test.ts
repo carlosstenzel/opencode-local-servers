@@ -37,6 +37,7 @@ function standardHandler(extra: (spec: Spec) => Output | undefined) {
     if (custom) return custom
     if (spec.program === "printenv" && spec.args[0] === "HOME") return HOME_OUTPUT
     if (spec.program === "readlink") return ok("/home/dev/projects/app\n")
+    if (spec.program === "ps") return ok("3661\n")
     if (spec.program === "kill") return ok("")
     return undefined
   }
@@ -63,6 +64,7 @@ test("list probes ss first and resolves project directories", async () => {
       pid: 1234,
       command: "node",
       directory: "/home/dev/projects/app",
+      uptimeSeconds: 3661,
       kind: "dev",
     },
   ])
@@ -70,7 +72,68 @@ test("list probes ss first and resolves project directories", async () => {
   assert.deepEqual(calls[0].args, ["-H", "-ltnp"])
   assert.equal(calls[0].timeout, 5)
   assert.ok(calls.some((call) => call.program === "readlink" && call.args[1] === "/proc/1234/cwd"))
+  assert.ok(
+    calls.some(
+      (call) =>
+        call.program === "ps" &&
+        call.args[0] === "-o" &&
+        call.args[1] === "etimes=" &&
+        call.args[3] === "1234",
+    ),
+  )
   assert.equal(calls.some((call) => call.program === "lsof" || call.program === "netstat"), false)
+})
+
+test("list falls back to ps etime when etimes is unsupported", async () => {
+  const { Process, calls } = fakeProcess(
+    standardHandler((spec) => {
+      if (spec.program === "ss") {
+        return ok('LISTEN 0 511 0.0.0.0:4321 0.0.0.0:* users:(("node",pid=1234,fd=18))\n')
+      }
+      if (spec.program === "ps" && spec.args[1] === "etimes=") return failed("unsupported")
+      if (spec.program === "ps" && spec.args[1] === "etime=") return ok("01:02:03\n")
+      return undefined
+    }),
+  )
+  const backend = createProcessBackend(Process, async () => {})
+  const [server] = await backend.list()
+
+  assert.equal(server.uptimeSeconds, 3723)
+  const psCall = calls.find((call) => call.program === "ps")
+  assert.deepEqual(psCall?.args, ["-o", "etimes=", "-p", "1234"])
+})
+
+test("list falls back to ps etime when etimes output is empty", async () => {
+  const { Process } = fakeProcess(
+    standardHandler((spec) => {
+      if (spec.program === "ss") {
+        return ok('LISTEN 0 511 0.0.0.0:4321 0.0.0.0:* users:(("node",pid=1234,fd=18))\n')
+      }
+      if (spec.program === "ps" && spec.args[1] === "etimes=") return ok("\n")
+      if (spec.program === "ps" && spec.args[1] === "etime=") return ok("00:30\n")
+      return undefined
+    }),
+  )
+  const backend = createProcessBackend(Process, async () => {})
+  const [server] = await backend.list()
+
+  assert.equal(server.uptimeSeconds, 30)
+})
+
+test("list leaves uptime unknown when ps fails", async () => {
+  const { Process } = fakeProcess(
+    standardHandler((spec) => {
+      if (spec.program === "ss") {
+        return ok('LISTEN 0 511 0.0.0.0:4321 0.0.0.0:* users:(("node",pid=1234,fd=18))\n')
+      }
+      if (spec.program === "ps") return failed("missing")
+      return undefined
+    }),
+  )
+  const backend = createProcessBackend(Process, async () => {})
+  const [server] = await backend.list()
+
+  assert.equal(server.uptimeSeconds, null)
 })
 
 test("list falls back from ss to lsof and classifies out-of-range ports as system", async () => {

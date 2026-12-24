@@ -11,6 +11,7 @@
   "servers.copied": "URL copiada",
   "servers.copy.failed": "Não foi possível copiar a URL",
   "servers.open.failed": "Não foi possível abrir o servidor",
+  "servers.uptime": "ativo há {{time}}",
   "servers.stop": "Parar servidor",
   "servers.cancel": "Cancelar",
   "servers.stop.confirm": "Parar o servidor na porta {{port}}?",

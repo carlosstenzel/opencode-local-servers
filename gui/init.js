@@ -1,7 +1,7 @@
 const plugin = require("@opencode/plugin")
 const ui = require("@opencode/ui")
 const { createProcessBackend } = require("./process.js")
-const { validateUrl } = require("./servers.js")
+const { formatUptime, validateUrl } = require("./servers.js")
 
 const PANEL_ID = "main"
 const REFRESH_SECONDS = 8
@@ -46,6 +46,11 @@ module.exports = plugin.defineWindow((ctx) => {
 
   function devServers() {
     return servers.filter((server) => server.kind === "dev")
+  }
+
+  function uptimeText(server) {
+    const value = formatUptime(server.uptimeSeconds)
+    return value ? I18n.T("servers.uptime", { time: value }) : ""
   }
 
   function systemServers() {
@@ -293,7 +298,9 @@ module.exports = plugin.defineWindow((ctx) => {
   }
 
   function buildServerRow(view, server) {
-    const meta = [server.command, server.pid ? `pid ${server.pid}` : ""].filter(Boolean).join(" · ")
+    const meta = [server.command, server.pid ? `pid ${server.pid}` : "", uptimeText(server)]
+      .filter(Boolean)
+      .join(" · ")
     const labelChildren = [
       ui.text(server.name, {
         key: "name",
@@ -547,7 +554,16 @@ module.exports = plugin.defineWindow((ctx) => {
     render: (view) => {
       const signature = servers
         .map((server) =>
-          [server.id, server.kind, server.name, server.port, server.pid, server.command, server.directory].join(":"),
+          [
+            server.id,
+            server.kind,
+            server.name,
+            server.port,
+            server.pid,
+            server.command,
+            server.directory,
+            server.uptimeSeconds,
+          ].join(":"),
         )
         .join("|")
       const version = [changed.Version(), localeId(), loaded, busy, auto, showAll, error, signature].join(";")
@@ -635,7 +651,7 @@ module.exports = plugin.defineWindow((ctx) => {
       const rows = list.map((server) => ({
         id: server.id,
         label: server.name,
-        detail: `:${server.port}`,
+        detail: [`:${server.port}`, uptimeText(server)].filter(Boolean).join(" · "),
         run: () => {
           task.spawn(() => openUrl(server.url))
         },

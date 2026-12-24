@@ -1,6 +1,6 @@
 "use strict"
 
-const { parseLsof, parseNetstat, parseSs } = require("./parsers.js")
+const { parseElapsed, parseLsof, parseNetstat, parseSs } = require("./parsers.js")
 const { buildServers } = require("./servers.js")
 
 const PROBE_TIMEOUT_SECONDS = 5
@@ -57,24 +57,48 @@ function createProcessBackend(Process, wait) {
     return String(output.stdout || "").trim()
   }
 
+  async function uptimeOf(pid) {
+    if (!pid || pid <= 0) return null
+    const elapsed = await run("ps", ["-o", "etimes=", "-p", String(pid)])
+    if (elapsed && elapsed.ok) {
+      const parsed = parseElapsed(elapsed.stdout)
+      if (parsed != null) return parsed
+    }
+    const legacy = await run("ps", ["-o", "etime=", "-p", String(pid)])
+    if (!legacy || !legacy.ok) return null
+    return parseElapsed(legacy.stdout)
+  }
+
   async function list() {
     const found = await listeners()
     const cwds = new Map()
+    const uptimes = new Map()
     for (const item of found) {
       if (!item.pid || cwds.has(item.pid)) continue
       cwds.set(
         item.pid,
         cwdOf(item.pid).catch(() => ""),
       )
+      uptimes.set(
+        item.pid,
+        uptimeOf(item.pid).catch(() => null),
+      )
     }
-    const directories = new Map()
-    await Promise.all(
-      [...cwds.entries()].map(async ([pid, pending]) => {
-        directories.set(pid, await pending)
-      }),
+    const resolved = await Promise.all(
+      [...cwds.entries()].map(async ([pid, pending]) => ({
+        pid,
+        directory: await pending,
+        uptimeSeconds: await uptimes.get(pid),
+      })),
     )
+    const directories = new Map()
+    const uptimeByPid = new Map()
+    for (const item of resolved) {
+      directories.set(item.pid, item.directory)
+      uptimeByPid.set(item.pid, item.uptimeSeconds)
+    }
     const home = await homeDir()
-    return buildServers(found, directories, home)
+    return buildServers(found, directories, home, uptimeByPid)
   }
 
   async function stop(pid, port) {

@@ -21,11 +21,34 @@ function uniqueListeners(listeners) {
   return unique
 }
 
-function buildServers(listeners, cwdByPid, home) {
+function formatUptime(seconds) {
+  if (seconds == null || seconds === "") return ""
+  const value = Number(seconds)
+  if (!Number.isFinite(value) || value < 0) return ""
+  const total = Math.floor(value)
+  const days = Math.floor(total / 86400)
+  const hours = Math.floor((total % 86400) / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const rest = total % 60
+  if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`
+  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`
+  if (minutes > 0) return rest > 0 ? `${minutes}m ${rest}s` : `${minutes}m`
+  return `${rest}s`
+}
+
+function buildServers(listeners, cwdByPid, home, uptimeByPid) {
   const lookup = (pid) => {
     if (!cwdByPid) return ""
     if (typeof cwdByPid.get === "function") return cwdByPid.get(pid) || ""
     return cwdByPid[pid] || ""
+  }
+  const lookupUptime = (pid) => {
+    if (!uptimeByPid) return null
+    const raw =
+      typeof uptimeByPid.get === "function" ? uptimeByPid.get(pid) : uptimeByPid[pid]
+    if (raw == null || raw === "" || typeof raw === "boolean") return null
+    const value = Number(raw)
+    return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null
   }
   const homeDir = String(home == null ? "" : home).trim()
   const servers = uniqueListeners(listeners).map((item) => {
@@ -41,6 +64,7 @@ function buildServers(listeners, cwdByPid, home) {
       pid: item.pid,
       command: item.command || "",
       directory,
+      uptimeSeconds: lookupUptime(item.pid),
       kind: resolved && item.port >= 3000 && item.port <= 9999 ? "dev" : "system",
     }
   })
@@ -66,4 +90,4 @@ function validateUrl(value) {
   return { ok: true, text }
 }
 
-module.exports = { basenameOf, uniqueListeners, buildServers, validateUrl }
+module.exports = { basenameOf, uniqueListeners, buildServers, formatUptime, validateUrl }

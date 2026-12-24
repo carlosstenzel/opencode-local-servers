@@ -10,7 +10,7 @@ The GUI part targets the current desktop plugin API (`plugin.toml` + CommonJS `i
 
 ## Features
 
-- Compact side panel: title, dev-server count pill and refresh button; a status dot, globe icon, project name (process working directory), command and PID, port chip and three actions: copy URL, stop and open.
+- Compact side panel: title, dev-server count pill and refresh button; a status dot, globe icon, project name (process working directory), port chip and a meta line with the command, PID and **process uptime** (how long the server has been running), plus three actions: copy URL, stop and open.
 - Clicking a row (or the open button) opens `http://localhost:<port>` in the default browser. The copy button uses the app clipboard.
 - **Stop** button (only for dev servers with a known PID): asks for confirmation and sends `SIGTERM` to the process. The server is only stopped if it is still listening on exactly the same port as the listed PID.
 - Automatic refresh every **8 seconds**, controlled by the **Auto refresh** switch. It pauses while the window is hidden and reloads once when you return; the **Refresh** button remains available for manual use.
@@ -27,14 +27,14 @@ The GUI part targets the current desktop plugin API (`plugin.toml` + CommonJS `i
 
 Illustrative image with fictional names, ports and commands (no real data):
 
-![Local servers side panel](docs/images/local-servers-panel.svg)
+![Local servers side panel](docs/images/local-servers-panel.png)
 
 ## Requirements
 
 - OpenCode Desktop with GUI plugin API contract `1.21` (or a newer `1.x` host).
-- Linux with `ss` (iproute2), or `lsof`/`netstat` available on PATH, plus `readlink`, `printenv` and `kill`.
+- Linux with `ss` (iproute2), or `lsof`/`netstat` available on PATH, plus `readlink`, `ps`, `printenv` and `kill`.
 
-The plugin requests the `process` capability because it uses the host's `Process` service to run the fixed discovery and control commands (`ss`, `lsof`, `netstat`, `readlink`, `printenv`, `kill`). It never runs commands from a shell and never passes UI input as arguments. The desktop app asks for confirmation the first time it runs the plugin and lists the requested capability.
+The plugin requests the `process` capability because it uses the host's `Process` service to run the fixed discovery and control commands (`ss`, `lsof`, `netstat`, `readlink`, `ps`, `printenv`, `kill`). It never runs commands from a shell and never passes UI input as arguments. The desktop app asks for confirmation the first time it runs the plugin and lists the requested capability.
 
 ## Installation
 
@@ -70,7 +70,7 @@ In the plugin GUI window half, through `Process.RunAsync`, in this order:
 2. `lsof -nP -iTCP -sTCP:LISTEN -F pcn`
 3. `netstat -ltnp`
 
-For each PID it runs `readlink -f /proc/<pid>/cwd` to find the project folder, and reads `HOME` (or `USERPROFILE`) with `printenv`. If none of the listener tools is available the list is empty (no error).
+For each PID it runs `readlink -f /proc/<pid>/cwd` to find the project folder, `ps -o etimes= -p <pid>` (with `ps -o etime=` as fallback) for the uptime, and reads `HOME` (or `USERPROFILE`) with `printenv`. If none of the listener tools is available the list is empty (no error).
 
 The plugin never runs arbitrary commands from the GUI. It only opens validated `http(s)` URLs and, when you confirm **Stop**, runs `kill -TERM <pid>` for the PID that is still listening on the displayed port as a dev server — never to a system PID, to OpenCode itself, or to a process no longer associated with the current list. After a 300 ms wait it re-lists and reports whether the server stopped or is still listening.
 
